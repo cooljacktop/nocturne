@@ -1,0 +1,27 @@
+{
+  "name": "siege-nocturne",
+  "version": "2.0.0",
+  "private": true,
+  "description": "夜襲城塞 SIEGE NOCTURNE ─ 非對稱雙人即時守城遊戲(單檔前端 + 可選 Vercel 連線後端)",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "start": "node scripts/dev-server.js",
+    "vercel-dev": "vercel dev",
+    "balance": "node scripts/balance-test.js"
+  },
+  "keywords": [
+    "tower-defense",
+    "game",
+    "canvas",
+    "multiplayer",
+    "vercel",
+    "html5"
+  ],
+  "license": "MIT",
+  "dependencies": {},
+  "optionalDependencies": {
+    "@vercel/kv": "^3.0.0"
+  },
+  "devDependencies": {}
+}

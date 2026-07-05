@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>夜襲城塞 SIEGE NOCTURNE</title>
+<style>
+:root{
+  --bg:#0d1120; --panel:#161d31; --panel2:#1d2640; --line:#2c3a5e;
+  --ink:#e9e4d4; --dim:#8b93ad;
+  --amber:#f2b441; --amber2:#c98a1e;
+  --venom:#8ee04a; --venom2:#4f9c1f;
+  --danger:#e4574f; --ice:#6fd3ff; --arc:#c07bff;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.screen.on{display:flex}
+#lobby,#setup{background:
+  radial-gradient(ellipse 90% 50% at 50% -10%, #1b2a52 0%, transparent 60%),
+  radial-gradient(ellipse 70% 40% at 50% 115%, #251530 0%, transparent 60%), var(--bg)}
+.logo{font-size:42px;font-weight:900;letter-spacing:13px;text-indent:13px;line-height:1.15;
+  background:linear-gradient(180deg,#fff 20%,var(--amber) 55%,var(--amber2));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 3px 0 #00000088)}
+.logo-sub{color:var(--dim);letter-spacing:6px;font-size:12px;margin:8px 0 26px;text-indent:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(440px,94vw);margin-bottom:12px;box-shadow:0 10px 30px #00000055}
+.card h3{font-size:13px;color:var(--dim);letter-spacing:3px;margin-bottom:10px;font-weight:600}
+.rolebtns{display:flex;gap:10px}
+.rolebtn{flex:1;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);
+  padding:13px 8px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s;text-align:center}
+.rolebtn small{display:block;font-weight:400;font-size:11px;color:var(--dim);margin-top:5px;letter-spacing:1px}
+.rolebtn.def.sel,.rolebtn.def:active{border-color:var(--amber);color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.rolebtn.atk.sel,.rolebtn.atk:active{border-color:var(--venom);color:var(--venom);box-shadow:0 0 0 1px var(--venom) inset}
+.joinrow{display:flex;gap:10px;margin-top:4px}
+input.code{flex:1;background:#0a0e1a;border:1px solid var(--line);border-radius:10px;color:var(--ink);
+  font-size:24px;letter-spacing:10px;text-align:center;padding:10px;text-transform:uppercase;font-weight:800;font-family:ui-monospace,Menlo,monospace;min-width:0}
+input.code:focus{outline:none;border-color:var(--amber)}
+.btn{border:none;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:2px;color:#141414;transition:.12s}
+.btn:active{transform:translateY(2px)}
+.btn.gold{background:linear-gradient(180deg,#ffd97a,var(--amber) 60%,var(--amber2))}
+.btn.green{background:linear-gradient(180deg,#c1ff8a,var(--venom) 60%,var(--venom2))}
+.btn.ghost{background:transparent;color:var(--dim);border:1px solid var(--line)}
+.btn.wide{width:100%;margin-top:10px}
+.note{font-size:11px;color:var(--dim);line-height:1.7;margin-top:10px}
+
+/* ---------- 備戰畫面 ---------- */
+#setup{justify-content:flex-start;padding-top:14px}
+.setupWrap{width:min(720px,96vw)}
+.secTitle{font-size:13px;color:var(--dim);letter-spacing:3px;margin:14px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.hRow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.mapCard{min-width:118px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;flex-shrink:0;text-align:center;transition:.12s}
+.mapCard.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.mapCard .mnm{font-size:12px;font-weight:700;margin-top:4px}
+.mapCard .mtag{font-size:10px;margin-top:2px}
+.mapCard canvas{background:#0b0f1c;border-radius:6px}
+.chipRow{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer}
+.chip.sel{border-color:var(--amber);color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.cmdrCard{min-width:158px;max-width:158px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;cursor:pointer;flex-shrink:0;transition:.12s}
+.cmdrCard.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.cmdrCard.atkSel.sel{border-color:var(--venom);box-shadow:0 0 0 1px var(--venom) inset}
+.cmdrCard .cic{font-size:24px}
+.cmdrCard .cnm{font-size:14px;font-weight:800;margin:2px 0 4px;display:inline-block;margin-left:6px}
+.cmdrCard .cps{font-size:10.5px;color:var(--ice);line-height:1.45}
+.cmdrCard .cas{font-size:10.5px;color:var(--amber);line-height:1.45;margin-top:3px}
+.lockTag{font-size:11px;color:var(--dim);font-weight:400}
+#setupGo{margin:16px 0 30px}
+
+/* ---------- 等待室 ---------- */
+.bigcode{font-family:ui-monospace,Menlo,monospace;font-size:54px;font-weight:900;letter-spacing:15px;text-indent:15px;
+  color:var(--amber);text-shadow:0 0 24px #f2b44155;margin:12px 0 6px}
+.pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--venom);margin-right:8px;animation:pu 1s infinite}
+@keyframes pu{50%{opacity:.2}}
+
+/* ---------- 遊戲 ---------- */
+#game{display:none;position:fixed;inset:0;flex-direction:column;background:var(--bg)}
+#game.on{display:flex}
+#topbar{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.hpwrap{flex:1;min-width:110px;height:16px;background:#0a0e1a;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+#hpfill{height:100%;width:100%;background:linear-gradient(90deg,#e4574f,#f2b441 70%,#8ee04a);transition:width .4s}
+#hptext{position:absolute;inset:0;text-align:center;font-size:11px;line-height:15px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+#timer{color:var(--ice)}
+#canvasWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px;position:relative}
+canvas#cv{background:#0b0f1c;border:1px solid var(--line);border-radius:10px;max-width:100%;max-height:100%;touch-action:manipulation;image-rendering:pixelated}
+#stale{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000000aa;border:1px solid var(--line);
+  padding:6px 14px;border-radius:20px;font-size:12px;color:var(--dim);display:none}
+#dock{background:var(--panel);border-top:1px solid var(--line);padding:8px 10px 12px}
+#dockTitle{font-size:11px;color:var(--dim);letter-spacing:2px;margin:0 2px 6px;display:flex;justify-content:space-between}
+#cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.ucard{min-width:88px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;
+  text-align:center;transition:.12s;flex-shrink:0;position:relative;overflow:hidden}
+.ucard:active{transform:scale(.95)}
+.ucard.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.ucard.atk.sel{border-color:var(--venom);box-shadow:0 0 0 1px var(--venom) inset}
+.ucard.dis{opacity:.38;pointer-events:none}
+.ucard .nm{font-size:13px;font-weight:800}
+.ucard .cost{font-size:12px;font-weight:800;margin-top:3px}
+.ucard .desc{font-size:10px;color:var(--dim);margin-top:3px;line-height:1.4}
+.ucard .spr{height:30px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.ucard canvas{image-rendering:pixelated}
+.cdMask{position:absolute;inset:0;background:#000000b0;display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:900;color:var(--ice);pointer-events:none}
+#msgToast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#000000cc;border:1px solid var(--line);
+  color:var(--ink);padding:8px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+#msgToast.on{opacity:1}
+#towerPop{position:absolute;background:var(--panel);border:1px solid var(--amber);border-radius:10px;padding:8px;display:none;z-index:20;box-shadow:0 8px 24px #000a}
+#towerPop .row{display:flex;gap:6px}
+#towerPop button{font-size:12px;padding:8px 10px;font-weight:700}
+
+/* ---------- 結算 ---------- */
+#result{background:#0d1120ee;z-index:100}
+.resTitle{font-size:40px;font-weight:900;letter-spacing:10px;text-indent:10px;margin-bottom:10px}
+.resTitle.win{color:var(--amber);text-shadow:0 0 30px #f2b44166}
+.resTitle.lose{color:var(--dim)}
+.resStats{color:var(--dim);font-size:14px;line-height:2;text-align:center;margin-bottom:24px}
+.resStats b{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<!-- ============ 大廳 ============ -->
+<div id="lobby" class="screen on">
+  <div class="logo">夜襲城塞</div>
+  <div class="logo-sub">SIEGE NOCTURNE ─ 雙人即時攻防</div>
+  <div class="card">
+    <h3>◈ 建立戰局(邀請朋友)</h3>
+    <div class="rolebtns">
+      <div class="rolebtn def" id="pickDef" onclick="pickRole('defender')">🏰 我要守城<small>建塔死守到終場</small></div>
+      <div class="rolebtn atk" id="pickAtk" onclick="pickRole('attacker')">👹 我要派怪<small>召喚大軍攻破城門</small></div>
+    </div>
+    <button class="btn gold wide" onclick="goSetup('host')">下一步:選地圖與指揮官</button>
+  </div>
+  <div class="card">
+    <h3>◈ 加入戰局</h3>
+    <div class="joinrow">
+      <input id="joinCode" class="code" maxlength="4" placeholder="ABCD" autocomplete="off">
+      <button class="btn green" onclick="joinRoom()">加入</button>
+    </div>
+    <div class="note">輸入對方的 4 位軍令代碼,你將擔任另一個陣營。</div>
+  </div>
+  <div class="card">
+    <h3>◈ 單人演練(對戰 AI)</h3>
+    <div class="rolebtns">
+      <div class="rolebtn def" onclick="goSetupSolo('defender')">🏰 守城 vs AI</div>
+      <div class="rolebtn atk" onclick="goSetupSolo('attacker')">👹 派怪 vs AI</div>
+    </div>
+  </div>
+  <div class="note" style="width:min(440px,94vw)">連線模式使用本 Artifact 的共享儲存空間配對,房間代碼與戰局資料對所有開啟此 Artifact 的玩家可見。雙方需開啟同一個 Artifact 連結。</div>
+</div>
+
+<!-- ============ 備戰 ============ -->
+<div id="setup" class="screen">
+  <div class="setupWrap">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:20px;font-weight:900;letter-spacing:4px" id="setupTitle">⚔️ 備戰</div>
+      <button class="btn ghost" onclick="backLobby()">← 返回</button>
+    </div>
+    <div class="secTitle"><span>🗺️ 選擇戰場</span><span class="lockTag" id="mapLock"></span></div>
+    <div class="hRow" id="mapRow"></div>
+    <div class="secTitle"><span>⏱️ 戰鬥時長</span><span class="lockTag" id="durLock"></span></div>
+    <div class="chipRow" id="durRow"></div>
+    <div class="secTitle"><span id="cmdrSecT">🎖️ 選擇指揮官</span>
+      <button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="randCmdr()">🎲 隨機</button></div>
+    <div class="hRow" id="cmdrRow"></div>
+    <button class="btn gold wide" id="setupGo" onclick="confirmSetup()">開 戰</button>
+  </div>
+</div>
+
+<!-- ============ 等待室 ============ -->
+<div id="waiting" class="screen">
+  <div class="card" style="text-align:center">
+    <h3 style="text-align:center">軍令代碼 ─ 唸給你的對手</h3>
+    <div class="bigcode" id="codeShow">----</div>
+    <div id="waitRole" style="color:var(--dim);font-size:13px;margin-bottom:14px"></div>
+    <div style="font-size:14px"><span class="pulse"></span><span id="waitMsg">等待對手加入…</span></div>
+    <button class="btn ghost wide" onclick="cancelWait()">取消返回</button>
+  </div>
+</div>
+
+<!-- ============ 遊戲 ============ -->
+<div id="game">
+  <div id="topbar">
+    <div class="stat" id="roleTag">🏰</div>
+    <div class="hpwrap"><div id="hpfill"></div><div id="hptext">1000</div></div>
+    <div class="stat" id="resStat"><span class="ic">💰</span><span id="resVal">0</span></div>
+    <div class="stat" id="timer">⏳ 3:00</div>
+  </div>
+  <div id="canvasWrap">
+    <canvas id="cv" width="960" height="560"></canvas>
+    <div id="stale">📡 等待對手訊號…</div>
+    <div id="towerPop"><div class="row">
+      <button class="btn gold" id="upBtn">升級</button>
+      <button class="btn ghost" id="sellBtn" style="color:var(--danger);border-color:var(--danger)">拆除 ↩︎50%</button>
+    </div></div>
+  </div>
+  <div id="dock">
+    <div id="dockTitle"><span id="dockHint"></span><span id="killStat">擊殺 0</span></div>
+    <div id="cards"></div>
+  </div>
+</div>
+<div id="msgToast"></div>
+
+<!-- ============ 結算 ============ -->
+<div id="result" class="screen">
+  <div class="resTitle" id="resTitle">勝利</div>
+  <div class="resStats" id="resDetail"></div>
+  <button class="btn gold" onclick="location.reload()">回到大廳</button>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   夜襲城塞 v2 ─ 指揮官 × 20地圖 × 可選時長
+============================================================ */
+const W=960, H=560;
+const UNITS=[
+ {id:'gob', nm:'哥布林', cost:15, hp:85,  spd:100, dmg:30,  reward:8,  fly:0, c:'#8ee04a', desc:'廉價快攻'},
+ {id:'wolf',nm:'狼騎兵', cost:32, hp:130, spd:150, dmg:38,  reward:14, fly:0, c:'#d3a05a', desc:'高速突進'},
+ {id:'orc', nm:'獸人戰士',cost:45, hp:430, spd:62,  dmg:60,  reward:24, fly:0, c:'#4f9c1f', desc:'皮厚肉盾'},
+ {id:'bat', nm:'夜梟蝠', cost:35, hp:105, spd:132, dmg:34,  reward:16, fly:1, c:'#b06cf0', desc:'飛行・炮塔打不到'},
+ {id:'gol', nm:'石魔像', cost:90, hp:1250,spd:40,  dmg:120, reward:60, fly:0, c:'#9aa3b5', desc:'攻城重錘'},
+ {id:'drg', nm:'古龍',   cost:200,hp:3200,spd:52,  dmg:280, reward:160,fly:1, c:'#e4574f', desc:'飛行毀滅者'},
+];
+const TOWERS=[
+ {id:'arrow',nm:'箭塔',  cost:60, dmg:12, rate:.5,  rng:125, air:1, aoe:0,  c:'#f2b441', desc:'快速點射・可對空'},
+ {id:'cann', nm:'炮塔',  cost:110,dmg:42, rate:1.6, rng:115, air:0, aoe:58, c:'#e4574f', desc:'範圍轟炸・僅地面'},
+ {id:'ice',  nm:'冰霜塔',cost:85, dmg:7,  rate:.85, rng:110, air:1, aoe:0,  c:'#6fd3ff', desc:'減速・可對空', slow:1},
+ {id:'arc',  nm:'奧術塔',cost:150,dmg:60, rate:1.15,rng:150, air:1, aoe:0,  c:'#c07bff', desc:'高傷狙擊・可對空'},
+];
+const UPG_MULT={dmg:1.55, rng:1.12, costK:.85};
+const DURS=[[120,'2 分鐘'],[180,'3 分鐘'],[240,'4 分鐘'],[300,'5 分鐘']];
+
+/* ---------- 20 張地圖 ---------- */
+const MAPS=[
+ {nm:'蜿蜒河谷',p:[[0,90],[760,90],[760,230],[200,230],[200,380],[700,380],[700,480],[880,480]]},
+ {nm:'曲折隘口',p:[[0,120],[400,120],[400,300],[120,300],[120,470],[600,470],[600,300],[880,300]]},
+ {nm:'之字斷崖',p:[[0,90],[820,90],[820,230],[140,230],[140,370],[820,370],[820,500],[880,500]]},
+ {nm:'迴旋之心',p:[[0,80],[850,80],[850,470],[120,470],[120,200],[680,200],[680,340]]},
+ {nm:'巨蟒之脊',p:[[0,480],[760,480],[760,330],[200,330],[200,180],[760,180],[760,80],[880,80]]},
+ {nm:'U型迴廊',p:[[0,120],[820,120],[820,440],[40,440]]},
+ {nm:'鋸齒山道',p:[[0,500],[200,500],[200,100],[400,100],[400,500],[600,500],[600,100],[800,100],[800,500],[880,500]]},
+ {nm:'環城大道',p:[[0,60],[890,60],[890,500],[70,500],[70,170],[600,170]]},
+ {nm:'閃電走位',p:[[0,100],[600,100],[300,250],[760,400],[200,520],[880,520]]},
+ {nm:'沙漏峽谷',p:[[0,90],[440,90],[440,280],[110,280],[110,480],[540,480],[540,280],[880,280]]},
+ {nm:'疾行小徑',p:[[0,160],[560,160],[560,300],[300,300],[300,440],[880,440]]},
+ {nm:'迷宮邊境',p:[[0,60],[300,60],[300,300],[560,300],[560,60],[860,60],[860,320],[700,320],[700,520],[880,520]]},
+ {nm:'雙灣海岸',p:[[0,100],[740,100],[740,280],[420,280],[420,460],[880,460]]},
+ {nm:'巨龍迴廊',p:[[0,520],[860,520],[860,100],[480,100],[480,300],[120,300]]},
+ {nm:'風暴之眼',p:[[0,280],[330,280],[330,110],[660,110],[660,450],[330,450],[330,340],[880,340]]},
+ {nm:'凍土三迴',p:[[0,90],[840,90],[840,240],[130,240],[130,400],[840,400],[840,530],[880,530]]},
+ {nm:'曲刃山口',p:[[0,280],[220,120],[440,280],[660,120],[880,280],[880,460],[420,460]]},
+ {nm:'血色斜谷',p:[[0,80],[860,80],[120,480],[880,480]]},
+ {nm:'波濤古道',p:[[0,520],[140,520],[140,300],[400,300],[400,520],[660,520],[660,300],[880,300]]},
+ {nm:'大環迴城',p:[[0,300],[160,300],[160,90],[820,90],[820,510],[160,510],[160,380],[700,380],[700,240],[880,240]]},
+];
+
+/* ---------- 40 位指揮官 ---------- */
+const DEF_CMDRS=[
+ {ic:'🏹',nm:'神射手',   ps:'箭塔傷害 +30%',        as:'箭雨:全場敵人受 40 傷',        cd:25, ap:m=>m.twDmg[0]*=1.3},
+ {ic:'💣',nm:'炮兵司令', ps:'炮塔傷害 +30%',        as:'轟炸:最前敵人處大範圍 150 傷',  cd:30, ap:m=>m.twDmg[1]*=1.3},
+ {ic:'❄️',nm:'冰霜女巫', ps:'減速效果增強至 60%',    as:'冰封:全場凍結 2.5 秒',         cd:35, ap:m=>m.slowPow=.6},
+ {ic:'🔮',nm:'大法師',   ps:'奧術塔傷害 +30%',      as:'風暴:3 個最強敵人各受 160 傷',  cd:30, ap:m=>m.twDmg[3]*=1.3},
+ {ic:'💰',nm:'財政大臣', ps:'金幣收入 +0.7/秒',      as:'徵稅:立即獲得 90 金',          cd:40, ap:m=>m.goldRate+=0.7},
+ {ic:'🔨',nm:'建築大師', ps:'建塔費用 -15%',        as:'趕工:全塔攻速 +60%,6 秒',     cd:35, ap:m=>m.twCost*=.85},
+ {ic:'🏯',nm:'城主',     ps:'城牆上限 +100',        as:'修築:城牆 +180',              cd:30, ap:m=>m.castleAdd+=100},
+ {ic:'🦅',nm:'馴鷹者',   ps:'炮塔可對空、對飛行 +25%',as:'獵鷹:全部飛行敵受 130 傷',     cd:26, ap:m=>{m.cannAir=1;m.flyDmg*=1.25}},
+ {ic:'🎯',nm:'狙擊手',   ps:'所有塔射程 +15%',      as:'狙殺:最強敵人受 320 傷',       cd:32, ap:m=>m.twRng*=1.15},
+ {ic:'⚗️',nm:'煉金術士', ps:'擊殺獎勵 +50%',        as:'點金:每個場上敵人 +8 金',      cd:40, ap:m=>m.killReward*=1.5},
+ {ic:'🛡️',nm:'聖騎士',   ps:'漏怪對城傷害 -25%',    as:'聖盾:城牆無敵 4 秒',           cd:45, ap:m=>m.leakMult*=.75},
+ {ic:'⚡',nm:'雷霆使',   ps:'10% 機率雙倍傷害',      as:'落雷:5 個隨機敵人各受 110 傷', cd:28, ap:m=>m.crit=.1},
+ {ic:'🌿',nm:'德魯伊',   ps:'全場敵人移速 -8%',      as:'藤蔓:地面敵人定身 2 秒',       cd:30, ap:m=>m.monSlow*=.92},
+ {ic:'🔥',nm:'火焰法師', ps:'炮塔爆炸範圍 +25%',    as:'烈焰:全場敵人受 55 傷',        cd:26, ap:m=>m.aoeMult*=1.25},
+ {ic:'⏳',nm:'時光術士', ps:'全塔冷卻 -12%',        as:'時停:凍結 1.5 秒+全塔填裝',    cd:38, ap:m=>m.twRate*=.88},
+ {ic:'⚔️',nm:'傭兵隊長', ps:'開局 +150 金',         as:'突襲:最前 3 敵各受 100 傷',    cd:25, ap:m=>m.startGold+=150},
+ {ic:'🔧',nm:'工程師',   ps:'升級費用 -25%',        as:'超載:全塔下一擊 3 倍傷',       cd:30, ap:m=>m.upgCost*=.75},
+ {ic:'👁️',nm:'守望者',   ps:'對飛行單位傷害 +20%',  as:'警戒:全敵減速 35%,4 秒',      cd:28, ap:m=>m.flyDmg*=1.2},
+ {ic:'🩸',nm:'血法師',   ps:'每次擊殺城牆回 2 點',   as:'血祭:犧牲 60 城牆,全敵受 220 傷',cd:30, ap:m=>m.healKill=2},
+ {ic:'🐲',nm:'龍騎士',   ps:'城堡自動噴吐(35傷/秒)', as:'龍息:路徑後段敵人受 170 傷',   cd:32, ap:m=>m.turret=1},
+];
+const ATK_CMDRS=[
+ {ic:'👑',nm:'獸群之王', ps:'哥布林費用 -20%',      as:'獸潮:免費召喚 6 哥布林',       cd:28, ap:m=>m.uCost[0]*=.8},
+ {ic:'🐺',nm:'狼酋',     ps:'狼騎兵速度 +20%',      as:'狼嚎:全軍 +45% 速,4 秒',      cd:28, ap:m=>m.uSpd[1]*=1.2},
+ {ic:'🪓',nm:'戰爭酋長', ps:'獸人戰士 +30% 血',     as:'戰吼:全軍回血 30%',           cd:32, ap:m=>m.uHp[2]*=1.3},
+ {ic:'🦇',nm:'夜之主',   ps:'飛行單位 +20% 血',     as:'蝠群:免費召喚 4 夜梟蝠',       cd:30, ap:m=>{m.uHp[3]*=1.2;m.uHp[5]*=1.2}},
+ {ic:'🗿',nm:'石匠王',   ps:'石魔像費用 -12%',      as:'地震:全塔癱瘓 2.5 秒',         cd:40, ap:m=>m.uCost[4]*=.88},
+ {ic:'🐉',nm:'龍母',     ps:'古龍 -15% 費 +10% 血', as:'龍威:全塔攻速 -35%,5 秒',     cd:35, ap:m=>{m.uCost[5]*=.85;m.uHp[5]*=1.15}},
+ {ic:'💀',nm:'大巫妖',   ps:'魔力回復 +1/秒',       as:'湧動:立即獲得 90 魔',          cd:38, ap:m=>m.manaRate+=1},
+ {ic:'🌪️',nm:'疾風使',   ps:'全軍速度 +7%',         as:'順風:全軍瞬間前進一段距離',     cd:42, ap:m=>m.uSpd.forEach((_,i)=>m.uSpd[i]*=1.07)},
+ {ic:'🧵',nm:'血肉織者', ps:'全軍 +12% 血',         as:'縫合:全軍回血 45%',           cd:30, ap:m=>m.uHp.forEach((_,i)=>m.uHp[i]*=1.12)},
+ {ic:'🌑',nm:'暗影',     ps:'單位出場隱身 1.5 秒',   as:'帷幕:全軍隱身 2.5 秒',         cd:38, ap:m=>m.prot=1.5},
+ {ic:'😡',nm:'狂戰士',   ps:'殘血單位 +45% 速',     as:'血怒:全軍 +65% 速,3 秒',      cd:25, ap:m=>m.lowHpSpd=1},
+ {ic:'🐀',nm:'瘟疫醫生', ps:'漏怪對城傷害 +15%',    as:'瘟疫:城牆直接 -35',           cd:30, ap:m=>m.leakBoost*=1.15},
+ {ic:'🧿',nm:'詛咒師',   ps:'敵方擊殺獎勵 -35%',    as:'詛咒:全塔傷害 -50%,4 秒',     cd:32, ap:m=>m.defReward*=.65},
+ {ic:'🦣',nm:'巨魔王',   ps:'全軍 +8% 血、攻城 +10%',as:'踐踏:全塔癱瘓 2 秒',          cd:30, ap:m=>{m.uHp.forEach((_,i)=>m.uHp[i]*=1.08);m.leakBoost*=1.1}},
+ {ic:'🌀',nm:'召喚師',   ps:'每 9 秒免費 1 哥布林',  as:'傳送門:免費召喚 3 狼騎兵',     cd:26, ap:m=>m.autoGob=9},
+ {ic:'🧊',nm:'冰霜巨人', ps:'受減速效果 -50%',      as:'寒冬:全塔攻速 -45%,5 秒',     cd:32, ap:m=>m.slowResist=.5},
+ {ic:'🕷️',nm:'地穴領主', ps:'夜梟蝠費用 -25%',      as:'蟲群:3 免費蝠+飛行加速 4 秒',  cd:30, ap:m=>m.uCost[3]*=.75},
+ {ic:'🎒',nm:'軍需官',   ps:'開局 +80 魔',          as:'補給:立即獲得 70 魔',          cd:30, ap:m=>m.startMana+=80},
+ {ic:'🐏',nm:'攻城大師', ps:'魔像/古龍攻城 +30%',   as:'攻城槌:地面全軍 +55% 速,4 秒',cd:28, ap:m=>m.siegeDmg*=1.3},
+ {ic:'🎲',nm:'混沌領主', ps:'全軍 +5% 血 +5% 速',   as:'禮物:隨機一種強力效果',        cd:24, ap:m=>{m.uHp.forEach((_,i)=>m.uHp[i]*=1.05);m.uSpd.forEach((_,i)=>m.uSpd[i]*=1.05)}},
+];
+
+/* ---------- 地圖幾何 ---------- */
+let SEGS=[], PATHLEN=0, SLOTS=[], HPNORM=1;
+function buildMapGeo(idx){
+  const P=MAPS[idx].p;
+  SEGS=[]; PATHLEN=0;
+  for(let i=0;i<P.length-1;i++){
+    const [x1,y1]=P[i],[x2,y2]=P[i+1],L=Math.hypot(x2-x1,y2-y1);
+    SEGS.push({x1,y1,x2,y2,L,acc:PATHLEN}); PATHLEN+=L;
+  }
+  HPNORM=Math.max(.78,Math.min(1.32,Math.pow(PATHLEN/2400,.55)));
+  SLOTS=genSlots();
+  return P;
+}
+function posAt(d){
+  d=Math.max(0,Math.min(d,PATHLEN-0.01));
+  for(const s of SEGS){ if(d<=s.acc+s.L){ const t=(d-s.acc)/s.L;
+    return [s.x1+(s.x2-s.x1)*t, s.y1+(s.y2-s.y1)*t]; } }
+  const e=SEGS[SEGS.length-1]; return [e.x2,e.y2];
+}
+function distToPath(x,y){
+  let best=1e9;
+  for(const s of SEGS){
+    const dx=s.x2-s.x1,dy=s.y2-s.y1,L2=dx*dx+dy*dy;
+    let t=L2?((x-s.x1)*dx+(y-s.y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+    best=Math.min(best,Math.hypot(x-(s.x1+dx*t),y-(s.y1+dy*t)));
+  }
+  return best;
+}
+function genSlots(){
+  const slots=[];
+  const tryAdd=(x,y)=>{
+    if(x<38||x>W-38||y<38||y>H-38) return;
+    if(distToPath(x,y)<42) return;
+    if(slots.some(([sx,sy])=>Math.hypot(sx-x,sy-y)<76)) return;
+    slots.push([Math.round(x),Math.round(y)]);
+  };
+  for(const off of [54,-54,100,-100]){
+    for(let d=60;d<PATHLEN-50;d+=48){
+      if(slots.length>=26) break;
+      const [x,y]=posAt(d),[x2,y2]=posAt(Math.min(PATHLEN-1,d+10));
+      let nx=-(y2-y),ny=(x2-x); const L=Math.hypot(nx,ny)||1;
+      tryAdd(x+nx/L*off, y+ny/L*off);
+    }
+  }
+  return slots;
+}
+function lenTag(){ return PATHLEN<1900?['短・利攻','#8ee04a']:PATHLEN>2600?['長・利守','#6fd3ff']:['中等','#f2b441']; }
+
+/* ---------- 全域狀態 ---------- */
+let MODE=null, ROLE=null, ROOM=null, IS_HOST=false;
+let MAPSEL=0, DUR=180, MY_CMDR=0, FOE_CMDR=0, CASTLE_HP=1000;
+let SIM=null, VIEW=null, MOD=null, myAtkMod=null;
+let selCard=-1, selTowerSlot=-1;
+let cmdOut={next:1,cmds:[]}, lastCmdProcessed=0;
+let netTimer=null, lastSnapTime=0, localRes=0, atkManaState=null;
+let myCdReady=0, aiCdReady=0, genUp=0;   // 指揮官技冷卻 / AI冷卻 / 魔力強化層數(攻方client)
+let setupCtx=null;   // {mode:'host'|'guest'|'solo', role, lockMap, lockDur}
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+function toast(t){ const m=$('msgToast'); m.textContent=t; m.classList.add('on');
+  clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove('on'),1600); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $('game').classList.remove('on');
+  if(id==='game') $('game').classList.add('on'); else $(id).classList.add('on'); }
+function fmtT(s){ s=Math.max(0,Math.ceil(s)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+const rnd=(a,b)=>a+Math.random()*(b-a);
+/* ============================================================
+   連線儲存層(環境自適應)
+   1. Artifact 環境:window.storage(共享 KV)
+   2. Web / Vercel 環境:REST API  /api/kv
+   3. 皆無:停用連線,只保留單人模式
+   遊戲的房間配對協定只依賴 sGet/sSet 兩個函式,
+   換後端不需改動任何遊戲邏輯。
+============================================================ */
+const NET_MODE = (typeof window.storage!=='undefined') ? 'artifact'
+               : (typeof fetch!=='undefined' && location.protocol.startsWith('http')) ? 'api'
+               : 'none';
+function hasStorage(){ return NET_MODE!=='none'; }
+async function sGet(k){
+  try{
+    if(NET_MODE==='artifact'){ const r=await window.storage.get(k,true); return r?JSON.parse(r.value):null; }
+    if(NET_MODE==='api'){
+      const r=await fetch('/api/kv?key='+encodeURIComponent(k),{cache:'no-store'});
+      if(!r.ok) return null;
+      const j=await r.json(); return (j&&j.value!=null)?JSON.parse(j.value):null;
+    }
+    return null;
+  }catch(e){ return null; }
+}
+async function sSet(k,v){
+  try{
+    if(NET_MODE==='artifact'){ await window.storage.set(k,JSON.stringify(v),true); return true; }
+    if(NET_MODE==='api'){
+      const r=await fetch('/api/kv',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({key:k,value:JSON.stringify(v)})});
+      return r.ok;
+    }
+    return false;
+  }catch(e){ return false; }
+}
+
+/* ---------- 被動加成 ---------- */
+function baseMods(){
+  return {
+    twDmg:[1,1,1,1], twRng:1, twRate:1, twCost:1, upgCost:1,
+    goldRate:3, startGold:150, killReward:.6, castleAdd:0, leakMult:1,
+    slowPow:.45, cannAir:0, crit:0, healKill:0, turret:0, monSlow:1, flyDmg:1, aoeMult:1,
+    uCost:UNITS.map(()=>1), uHp:UNITS.map(()=>1), uSpd:UNITS.map(()=>1),
+    manaRate:6, startMana:60, leakBoost:1, prot:0, autoGob:0, slowResist:1,
+    defReward:1, lowHpSpd:0, siegeDmg:1,
+  };
+}
+function computeMods(defIdx,atkIdx){
+  const m=baseMods();
+  DEF_CMDRS[defIdx].ap(m); ATK_CMDRS[atkIdx].ap(m);
+  return m;
+}
+
+/* ============================================================
+   模擬核心
+============================================================ */
+function newSim(){
+  CASTLE_HP=Math.round(1000*(DUR-55)/125)+MOD.castleAdd;
+  return {
+    t:0, hp:CASTLE_HP, gold:MOD.startGold, kills:0, leaked:0, spawnedTotal:0,
+    monsters:[], towers:[], shots:[], booms:[], hornUntil:0,
+    mana:MOD.startMana+Math.max(0,(180-DUR)*.9), manaUp:0, gobT:0, turCd:0, repCost:120,
+    fx:{mFreeze:0,mRoot:0,twStun:0,twHaste:0,twChill:{until:0,k:1},twCurse:0,veil:0,vigil:0,
+        spdAll:{until:0,mult:1},spdG:{until:0,mult:1},spdF:{until:0,mult:1},immune:0},
+    result:null, _mid:1,
+  };
+}
+function spawnMonster(sim,i){
+  const u=UNITS[i], hp=Math.round(u.hp*MOD.uHp[i]*HPNORM);
+  sim.monsters.push({id:sim._mid++, u:i, hp, maxhp:hp, d:0, slow:0, prot:MOD.prot, wob:Math.random()*6.28});
+  sim.spawnedTotal++;
+}
+function monSpd(sim,m){
+  const u=UNITS[m.u], fx=sim.fx, t=sim.t;
+  if(t<fx.mFreeze) return 0;
+  if(!u.fly && t<fx.mRoot) return 0;
+  let s=u.spd*MOD.uSpd[m.u]*MOD.monSlow;
+  if(t<sim.hornUntil) s*=1.5;
+  if(t<fx.spdAll.until) s*=fx.spdAll.mult;
+  if(!u.fly && t<fx.spdG.until) s*=fx.spdG.mult;
+  if(u.fly && t<fx.spdF.until) s*=fx.spdF.mult;
+  if(t<fx.vigil) s*=.65;
+  if(m.slow>0) s*=(1-MOD.slowPow*MOD.slowResist);
+  if(MOD.lowHpSpd && m.hp<m.maxhp*.3) s*=1.45;
+  return s;
+}
+function buildTower(sim,slot,ti){
+  if(sim.towers.some(t=>t.slot===slot)) return false;
+  const cost=Math.round(TOWERS[ti].cost*MOD.twCost);
+  if(sim.gold<cost) return false;
+  sim.gold-=cost; sim.towers.push({slot,ti,lv:1,cd:0,spent:cost,ovl:0}); return true;
+}
+function upgCostOf(t){ return Math.round(TOWERS[t.ti].cost*UPG_MULT.costK*t.lv*MOD.upgCost); }
+function upgradeTower(sim,t){
+  if(t.lv>=3) return false;
+  const c=upgCostOf(t); if(sim.gold<c) return false;
+  sim.gold-=c; t.lv++; t.spent+=c; return true;
+}
+function sellTower(sim,t){ sim.gold+=Math.round(t.spent*.5); sim.towers=sim.towers.filter(x=>x!==t); }
+function towerStats(t){
+  const b=TOWERS[t.ti], m=Math.pow(UPG_MULT.dmg,t.lv-1), r=Math.pow(UPG_MULT.rng,t.lv-1);
+  return {dmg:b.dmg*m*MOD.twDmg[t.ti], rng:b.rng*r*MOD.twRng, rate:b.rate*MOD.twRate,
+          air:b.air||(t.ti===1&&MOD.cannAir), aoe:b.aoe*r*(t.ti===1?MOD.aoeMult:1), slow:b.slow, c:b.c};
+}
+function killMon(sim,m){
+  if(m.dead) return;
+  m.dead=1; sim.kills++;
+  sim.gold+=Math.round(UNITS[m.u].reward*MOD.killReward*MOD.defReward);
+  if(MOD.healKill) sim.hp=Math.min(CASTLE_HP,sim.hp+MOD.healKill);
+}
+function dmgMon(sim,m,v){ m.hp-=v; if(m.hp<=0) killMon(sim,m); }
+function simTick(sim,dt){
+  if(sim.result) return;
+  const fx=sim.fx;
+  sim.t+=dt;
+  sim.gold+=Math.max(MOD.goldRate-sim.t*.006, MOD.goldRate*.35)*dt;
+  sim.mana=Math.min(300+sim.t*.5, sim.mana+(MOD.manaRate+sim.manaUp*2+sim.t*0.005)*dt);
+  if(MOD.autoGob){ sim.gobT+=dt; if(sim.gobT>=MOD.autoGob){ sim.gobT=0; spawnMonster(sim,0); } }
+  /* 怪物移動 */
+  for(const m of sim.monsters){
+    m.d+=monSpd(sim,m)*dt; m.wob+=dt*6;
+    if(m.slow>0) m.slow-=dt;
+    if(m.prot>0) m.prot-=dt;
+    if(m.d>=PATHLEN){
+      m.dead=1; sim.leaked++;
+      if(sim.t>=fx.immune){
+        const u=UNITS[m.u];
+        const siege=(m.u===4||m.u===5)?MOD.siegeDmg:1;
+        const lastStand=sim.hp<CASTLE_HP*.25?.82:1;
+        sim.hp-=u.dmg*MOD.leakBoost*siege*MOD.leakMult*lastStand;
+      }
+      const [ex,ey]=posAt(PATHLEN-1);
+      sim.booms.push({x:ex,y:ey,r:10,ttl:.5,c:'#e4574f'});
+    }
+  }
+  sim.monsters=sim.monsters.filter(m=>!m.dead);
+  /* 城堡砲台 (龍騎士) */
+  if(MOD.turret){
+    sim.turCd-=dt;
+    if(sim.turCd<=0){
+      const [cx,cy]=posAt(PATHLEN-1);
+      let best=null,bd=-1;
+      for(const m of sim.monsters){ if(m.prot>0||sim.t<fx.veil) continue;
+        const [x,y]=posAt(m.d); if(Math.hypot(x-cx,y-cy)<=200&&m.d>bd){bd=m.d;best=m;} }
+      if(best){ sim.turCd=1; const [x,y]=posAt(best.d);
+        sim.shots.push({x1:cx,y1:cy-40,x2:x,y2:y,ttl:.14,c:'#ff8a3c'}); dmgMon(sim,best,35); }
+    }
+  }
+  /* 塔攻擊 */
+  if(sim.t>=fx.twStun){
+    for(const t of sim.towers){
+      t.cd-=dt; if(t.cd>0) continue;
+      const st=towerStats(t), [tx,ty]=SLOTS[t.slot];
+      let best=null,bd=-1;
+      for(const m of sim.monsters){
+        const u=UNITS[m.u];
+        if(u.fly&&!st.air) continue;
+        if(m.prot>0||sim.t<fx.veil) continue;
+        const [mx,my]=posAt(m.d);
+        if(Math.hypot(mx-tx,my-ty)<=st.rng && m.d>bd){bd=m.d;best=m;}
+      }
+      if(!best) continue;
+      let rate=st.rate;
+      if(sim.t<fx.twHaste) rate/=1.6;
+      if(sim.t<fx.twChill.until) rate*=fx.twChill.k;
+      t.cd=rate;
+      let dmg=st.dmg;
+      if(sim.t<fx.twCurse) dmg*=.5;
+      if(MOD.crit&&Math.random()<MOD.crit) dmg*=2;
+      if(t.ovl){ dmg*=3; t.ovl=0; }
+      const [mx,my]=posAt(best.d);
+      sim.shots.push({x1:tx,y1:ty-18,x2:mx,y2:my,ttl:.14,c:st.c});
+      const hit=(m)=>{
+        let d2=dmg; if(UNITS[m.u].fly) d2*=MOD.flyDmg;
+        if(st.slow) m.slow=1.4;
+        dmgMon(sim,m,d2);
+      };
+      if(st.aoe){
+        sim.booms.push({x:mx,y:my,r:st.aoe,ttl:.35,c:st.c});
+        for(const m of sim.monsters){ const u=UNITS[m.u]; if(u.fly&&!st.air) continue;
+          if(m.prot>0||sim.t<fx.veil) continue;
+          const [x,y]=posAt(m.d); if(Math.hypot(x-mx,y-my)<=st.aoe) hit(m); }
+      } else hit(best);
+    }
+  }
+  sim.monsters=sim.monsters.filter(m=>!m.dead);
+  sim.shots=sim.shots.filter(s=>(s.ttl-=dt)>0);
+  sim.booms=sim.booms.filter(b=>(b.ttl-=dt)>0);
+  if(sim.hp<=0){ sim.hp=0; sim.result='attacker'; }
+  else if(sim.t>=DUR){ sim.result='defender'; }
+}
+function applyCmd(sim,c){
+  if(c.type==='spawn') spawnMonster(sim,c.u);
+  else if(c.type==='horn') sim.hornUntil=sim.t+6;
+  else if(c.type==='manaup') sim.manaUp++;
+  else if(c.type==='ccast') castSkill(sim,'atk',c.i);
+}
+
+/* ---------- 指揮官主動技 ---------- */
+function pickStrong(sim,n){ return [...sim.monsters].sort((a,b)=>b.hp-a.hp).slice(0,n); }
+function pickFront(sim,n){ return [...sim.monsters].sort((a,b)=>b.d-a.d).slice(0,n); }
+function dmgAll(sim,v,filter){ for(const m of [...sim.monsters]){ if(filter&&!filter(m)) continue; dmgMon(sim,m,v); }
+  sim.monsters=sim.monsters.filter(m=>!m.dead); }
+function healAll(sim,pct){ for(const m of sim.monsters) m.hp=Math.min(m.maxhp,m.hp+m.maxhp*pct); }
+function castSkill(sim,side,i){
+  const fx=sim.fx, t=sim.t;
+  if(side==='def'){
+    switch(i){
+      case 0: dmgAll(sim,40); flashAll(sim,'#f2b441'); break;
+      case 1:{ const f=pickFront(sim,1)[0]; if(f){ const [x,y]=posAt(f.d);
+        sim.booms.push({x,y,r:95,ttl:.5,c:'#e4574f'});
+        dmgAll(sim,150,m=>{const[a,b]=posAt(m.d);return Math.hypot(a-x,b-y)<=95;}); } break;}
+      case 2: fx.mFreeze=t+2.5; break;
+      case 3: for(const m of pickStrong(sim,3)) dmgMon(sim,m,160); trim(sim); break;
+      case 4: sim.gold+=90; break;
+      case 5: fx.twHaste=t+6; break;
+      case 6: sim.hp=Math.min(CASTLE_HP,sim.hp+180); break;
+      case 7: dmgAll(sim,130,m=>UNITS[m.u].fly); break;
+      case 8: { const s=pickStrong(sim,1)[0]; if(s) dmgMon(sim,s,320); trim(sim); break;}
+      case 9: sim.gold+=8*sim.monsters.length; break;
+      case 10: fx.immune=t+4; break;
+      case 11:{ const pool=[...sim.monsters]; for(let k=0;k<5&&pool.length;k++){
+        const j=Math.floor(Math.random()*pool.length); dmgMon(sim,pool[j],110); pool.splice(j,1);} trim(sim); break;}
+      case 12: fx.mRoot=t+2; break;
+      case 13: dmgAll(sim,55); flashAll(sim,'#ff7a3c'); break;
+      case 14: fx.mFreeze=t+1.5; for(const tw of sim.towers) tw.cd=0; break;
+      case 15: for(const m of pickFront(sim,3)) dmgMon(sim,m,100); trim(sim); break;
+      case 16: for(const tw of sim.towers) tw.ovl=1; break;
+      case 17: fx.vigil=t+4; break;
+      case 18: sim.hp=Math.max(1,sim.hp-60); dmgAll(sim,220); flashAll(sim,'#e4574f'); break;
+      case 19: dmgAll(sim,170,m=>m.d>PATHLEN*.75); break;
+    }
+  } else {
+    switch(i){
+      case 0: for(let k=0;k<8;k++) spawnMonster(sim,0); break;
+      case 1: fx.spdAll={until:t+4,mult:1.45}; break;
+      case 2: healAll(sim,.3); break;
+      case 3: for(let k=0;k<4;k++) spawnMonster(sim,3); break;
+      case 4: fx.twStun=t+2.5; break;
+      case 5: fx.twChill={until:t+5,k:1.54}; break;
+      case 6: sim.mana=Math.min(300+sim.t*.5,sim.mana+90); break;
+      case 7: for(const m of sim.monsters) m.d+=85; break;
+      case 8: healAll(sim,.45); break;
+      case 9: fx.veil=t+2.5; break;
+      case 10: fx.spdAll={until:t+3,mult:1.65}; break;
+      case 11: if(t>=fx.immune) sim.hp=Math.max(0,sim.hp-35); break;
+      case 12: fx.twCurse=t+4; break;
+      case 13: fx.twStun=t+2; break;
+      case 14: for(let k=0;k<3;k++) spawnMonster(sim,1); break; // 召喚師
+      case 15: fx.twChill={until:t+5,k:1.82}; break;
+      case 16: for(let k=0;k<3;k++) spawnMonster(sim,3); fx.spdF={until:t+4,mult:1.3}; break;
+      case 17: sim.mana=Math.min(300+sim.t*.5,sim.mana+70); break;
+      case 18: fx.spdG={until:t+4,mult:1.55}; break;
+      case 19:{ const r=Math.random();
+        if(r<.34) healAll(sim,.35);
+        else if(r<.67) fx.spdAll={until:t+3,mult:1.55};
+        else for(let k=0;k<3;k++) spawnMonster(sim,0); break;}
+    }
+  }
+}
+function trim(sim){ sim.monsters=sim.monsters.filter(m=>!m.dead); }
+function flashAll(sim,c){ for(const m of sim.monsters.slice(0,12)){ const [x,y]=posAt(m.d); sim.booms.push({x,y,r:14,ttl:.3,c}); } }
+
+/* ============================================================
+   AI
+============================================================ */
+let aiClock=0, aiHornUsed=0, aiDClock=2;
+function aiCastMaybe(sim,side){
+  if(Date.now()<aiCdReady) return;
+  const list=side==='atk'?ATK_CMDRS:DEF_CMDRS, idx=FOE_CMDR;
+  if(side==='atk' && sim.monsters.length<2 && ![0,3,6,14,17].includes(idx)) return;
+  if(side==='def' && sim.monsters.length<3) return;
+  castSkill(sim,side,idx);
+  aiCdReady=Date.now()+list[idx].cd*1000;
+}
+function aiAttacker(sim,dt){
+  aiCastMaybe(sim,'atk');
+  aiClock-=dt; if(aiClock>0) return;
+  aiClock=rnd(1.2,2.4);
+  const phase=Math.min(1,sim.t/(DUR*.78));
+  if(sim.t<DUR*.22 && sim.manaUp<2 && sim.mana>=60*Math.pow(1.8,sim.manaUp)){
+    sim.mana-=60*Math.pow(1.8,sim.manaUp); applyCmd(sim,{type:'manaup'}); return; }
+  if(sim.mana<150 && Math.random()<.4) return;
+  if(sim.mana>140 && sim.monsters.length>4 && aiHornUsed<3 && Math.random()<.3){
+    sim.mana-=70; applyCmd(sim,{type:'horn'}); aiHornUsed++; }
+  const cost=i=>Math.round(UNITS[i].cost*MOD.uCost[i]);
+  const pool=UNITS.map((u,i)=>({i,c:cost(i)})).filter(x=>x.c<=sim.mana && x.c<=45+260*phase);
+  if(!pool.length) return;
+  pool.sort((a,b)=>b.c-a.c);
+  const pick=Math.random()<.45+phase*.3 ? pool[0] : pool[Math.floor(Math.random()*pool.length)];
+  while(sim.mana>=pick.c && Math.random()<.85){ sim.mana-=pick.c; applyCmd(sim,{type:'spawn',u:pick.i}); }
+}
+function aiDefender(sim,dt){
+  aiCastMaybe(sim,'def');
+  aiDClock-=dt; if(aiDClock>0) return;
+  aiDClock=rnd(2.5,4.5);
+  const maxT=Math.min(12,Math.floor(SLOTS.length*.6));
+  const empty=SLOTS.map((_,i)=>i).filter(i=>!sim.towers.some(t=>t.slot===i));
+  const order=[0,2,1,3,0];
+  if(empty.length && sim.towers.length<maxT){
+    const ti=order[sim.towers.length%order.length];
+    if(sim.gold>=Math.round(TOWERS[ti].cost*MOD.twCost)){
+      // 挑離路徑覆蓋較多的空位:取距路徑最近者
+      empty.sort((a,b)=>distToPath(...SLOTS[a])-distToPath(...SLOTS[b]));
+      const slot=empty[Math.floor(Math.random()*Math.min(4,empty.length))];
+      buildTower(sim,slot,ti); return;
+    }
+  }
+  const up=sim.towers.filter(t=>t.lv<3);
+  if(up.length){ upgradeTower(sim, up[Math.floor(Math.random()*up.length)]); }
+  if(sim.hp<CASTLE_HP*.4 && sim.gold>=sim.repCost+60){ sim.gold-=sim.repCost; sim.repCost+=25; sim.hp=Math.min(CASTLE_HP,sim.hp+150); }
+}
+
+/* ============================================================
+   連線
+============================================================ */
+function snapshotOf(sim){
+  return { t:+sim.t.toFixed(2), hp:Math.round(sim.hp), mh:CASTLE_HP, kills:sim.kills, result:sim.result,
+    fz:sim.t<sim.fx.mFreeze, horn:sim.t<sim.hornUntil,
+    ms:sim.monsters.map(m=>[m.u,+m.d.toFixed(1),+(m.hp/m.maxhp).toFixed(2),m.slow>0?1:0,Math.round(monSpd(sim,m)),m.prot>0?1:0]),
+    tw:sim.towers.map(t=>[t.slot,t.ti,t.lv]), at:Date.now() };
+}
+async function hostNetLoop(){
+  if(!SIM||MODE!=='online') return;
+  const cmd=await sGet('tdroom:'+ROOM+':cmd');
+  if(cmd&&cmd.cmds){ for(const c of cmd.cmds){ if(c.id>lastCmdProcessed){ applyCmd(SIM,c); lastCmdProcessed=c.id; } } }
+  await sSet('tdroom:'+ROOM+':state', snapshotOf(SIM));
+  if(SIM.result) return;
+  netTimer=setTimeout(hostNetLoop,1300);
+}
+async function attackerNetLoop(){
+  if(MODE!=='online'||ROLE!=='attacker') return;
+  if(cmdOut.cmds.length>60) cmdOut.cmds=cmdOut.cmds.slice(-60);
+  await sSet('tdroom:'+ROOM+':cmd', cmdOut);
+  const snap=await sGet('tdroom:'+ROOM+':state');
+  if(snap&&snap.at){ VIEW.snap=snap; lastSnapTime=Date.now();
+    VIEW.ms=snap.ms.map(a=>({u:a[0],d:a[1],hpr:a[2],slow:a[3],spd:a[4],prot:a[5],wob:Math.random()*6.28}));
+    if(snap.result&&!VIEW.done){ VIEW.done=1; endGame(snap.result,snap); } }
+  if(!VIEW.done) netTimer=setTimeout(attackerNetLoop,1300);
+}
+
+/* ============================================================
+   大廳 → 備戰 → 開戰流程
+============================================================ */
+let pickedRole='defender';
+function pickRole(r){ pickedRole=r;
+  $('pickDef').classList.toggle('sel',r==='defender');
+  $('pickAtk').classList.toggle('sel',r==='attacker'); }
+pickRole('defender');
+function genCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s='';
+  for(let i=0;i<4;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
+function backLobby(){ MODE=null;ROOM=null; show('lobby'); }
+function cancelWait(){ MODE=null;ROOM=null; show('lobby'); }
+
+let setMap=-1, setDur=180, setCmdr=-1;   // -1 = 隨機/未選
+function goSetup(mode){                    // host
+  if(mode==='host'&&!hasStorage()){ toast('此環境不支援連線,請用單人演練'); return; }
+  setupCtx={mode, role:pickedRole};
+  openSetup();
+}
+function goSetupSolo(role){ setupCtx={mode:'solo', role}; openSetup(); }
+function openSetup(){
+  ROLE=setupCtx.role;
+  setMap=-1; setDur=180; setCmdr=-1;
+  $('setupTitle').textContent=(ROLE==='defender'?'🏰 守城方':'👹 派怪方')+' ・ 備戰';
+  $('cmdrSecT').textContent='🎖️ 選擇指揮官('+(ROLE==='defender'?'守城':'派怪')+' 20 選 1)';
+  $('setupGo').textContent = setupCtx.mode==='solo'?'開 戰':setupCtx.mode==='host'?'建立房間':'準備完成';
+  const lock=setupCtx.mode==='guest';
+  $('mapLock').textContent=lock?'由房主決定':''; $('durLock').textContent=lock?'由房主決定':'';
+  buildMapRow(lock); buildDurRow(lock); buildCmdrRow();
+  show('setup');
+}
+function buildMapRow(lock){
+  const row=$('mapRow'); row.innerHTML='';
+  const mk=(idx,nm,tag,tagC)=>{
+    const d=document.createElement('div'); d.className='mapCard'+(setMap===idx?' sel':'');
+    d.innerHTML=`<canvas width="104" height="60"></canvas><div class="mnm">${nm}</div><div class="mtag" style="color:${tagC}">${tag}</div>`;
+    if(!lock) d.onclick=()=>{ setMap=idx; buildMapRow(false); };
+    row.appendChild(d);
+    return d.querySelector('canvas');
+  };
+  if(!lock){ const c=mk(-1,'🎲 隨機','每局驚喜','#c07bff');
+    const g=c.getContext('2d'); g.fillStyle='#c07bff'; g.font='26px serif'; g.textAlign='center'; g.fillText('?',52,38); }
+  MAPS.forEach((m,i)=>{
+    if(lock&&i!==MAPSEL) return;
+    buildMapGeo(i);
+    const tag=lenTag();
+    const c=mk(i,m.nm,tag[0],tag[1]);
+    const g=c.getContext('2d');
+    g.strokeStyle='#6e5c3e'; g.lineWidth=5; g.lineJoin='round'; g.beginPath();
+    m.p.forEach(([x,y],j)=>{ const px=x/W*104,py=y/H*60; j?g.lineTo(px,py):g.moveTo(px,py); });
+    g.stroke();
+    g.fillStyle='#8ee04a'; g.fillRect(m.p[0][0]/W*104-2,m.p[0][1]/H*60-2,5,5);
+    const e=m.p[m.p.length-1];
+    g.fillStyle='#f2b441'; g.fillRect(e[0]/W*104-3,e[1]/H*60-3,6,6);
+    if(lock) d3sel(c);
+  });
+  function d3sel(c){ c.parentElement.classList.add('sel'); }
+}
+function buildDurRow(lock){
+  const row=$('durRow'); row.innerHTML='';
+  DURS.forEach(([sec,label])=>{
+    if(lock&&sec!==DUR) return;
+    const d=document.createElement('div'); d.className='chip'+((lock?DUR:setDur)===sec?' sel':'');
+    d.textContent=label;
+    if(!lock) d.onclick=()=>{ setDur=sec; buildDurRow(false); };
+    row.appendChild(d);
+  });
+}
+function buildCmdrRow(){
+  const row=$('cmdrRow'); row.innerHTML='';
+  const list=ROLE==='defender'?DEF_CMDRS:ATK_CMDRS;
+  list.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='cmdrCard'+(ROLE==='attacker'?' atkSel':'')+(setCmdr===i?' sel':'');
+    d.innerHTML=`<span class="cic">${c.ic}</span><span class="cnm">${c.nm}</span>
+      <div class="cps">被動:${c.ps}</div><div class="cas">主動:${c.as}(CD ${c.cd}s)</div>`;
+    d.onclick=()=>{ setCmdr=i; buildCmdrRow(); };
+    row.appendChild(d);
+  });
+}
+function randCmdr(){ setCmdr=Math.floor(Math.random()*20); buildCmdrRow();
+  toast('🎲 '+(ROLE==='defender'?DEF_CMDRS:ATK_CMDRS)[setCmdr].nm); }
+
+async function confirmSetup(){
+  if(setCmdr<0){ toast('請先選擇指揮官(可按隨機)'); return; }
+  MY_CMDR=setCmdr;
+  if(setupCtx.mode==='solo'){
+    MODE='solo'; MAPSEL = setMap<0?Math.floor(Math.random()*MAPS.length):setMap;
+    DUR=setDur; FOE_CMDR=Math.floor(Math.random()*20);
+    startGame(); return;
+  }
+  if(setupCtx.mode==='host'){
+    MODE='online'; IS_HOST=true;
+    MAPSEL = setMap<0?Math.floor(Math.random()*MAPS.length):setMap;
+    DUR=setDur;
+    const code=genCode();
+    const room={code, hostRole:ROLE, map:MAPSEL, dur:DUR, hostCmdr:MY_CMDR, guestCmdr:null, guest:false, status:'waiting'};
+    if(!await sSet('tdroom:'+code, room)){ toast('建立失敗,請重試'); return; }
+    await sSet('tdroom:'+code+':cmd',{next:1,cmds:[]});
+    await sSet('tdroom:'+code+':state',{t:0});
+    ROOM=code;
+    $('codeShow').textContent=code;
+    $('waitRole').textContent=(ROLE==='defender'?'你的陣營:🏰 守城方':'你的陣營:👹 派怪方')
+      +' ・ '+MAPS[MAPSEL].nm+' ・ '+DURS.find(d=>d[0]===DUR)[1];
+    show('waiting'); pollWaitHost(); return;
+  }
+  /* guest */
+  const room=await sGet('tdroom:'+ROOM);
+  if(!room){ toast('房間已失效'); backLobby(); return; }
+  room.guest=true; room.guestCmdr=MY_CMDR;
+  await sSet('tdroom:'+ROOM, room);
+  $('codeShow').textContent=ROOM;
+  $('waitRole').textContent=(ROLE==='defender'?'你的陣營:🏰 守城方':'你的陣營:👹 派怪方');
+  $('waitMsg').textContent='已就緒,等待開戰…';
+  show('waiting'); pollWaitGuest();
+}
+async function pollWaitHost(){
+  if(MODE!=='online'||!ROOM) return;
+  const room=await sGet('tdroom:'+ROOM);
+  if(room && room.guestCmdr!==null && room.guest){
+    FOE_CMDR=room.guestCmdr;
+    $('waitMsg').textContent='對手已就緒,開戰!';
+    room.status='playing'; room.startAt=Date.now();
+    await sSet('tdroom:'+ROOM, room);
+    setTimeout(startGame,600); return;
+  }
+  setTimeout(pollWaitHost,1500);
+}
+async function joinRoom(){
+  if(!hasStorage()){ toast('此環境不支援連線,請用單人演練'); return; }
+  const code=$('joinCode').value.trim().toUpperCase();
+  if(code.length!==4){ toast('請輸入 4 位代碼'); return; }
+  const room=await sGet('tdroom:'+code);
+  if(!room){ toast('找不到此房間'); return; }
+  if(room.guest){ toast('房間已滿'); return; }
+  MODE='online'; ROOM=code; IS_HOST=false;
+  ROLE = room.hostRole==='defender'?'attacker':'defender';
+  MAPSEL=room.map; DUR=room.dur; FOE_CMDR=room.hostCmdr;
+  setupCtx={mode:'guest', role:ROLE};
+  openSetup();
+}
+async function pollWaitGuest(){
+  if(MODE!=='online'||!ROOM) return;
+  const room=await sGet('tdroom:'+ROOM);
+  if(room && room.status==='playing'){ startGame(); return; }
+  setTimeout(pollWaitGuest,1500);
+}
+
+/* ============================================================
+   開戰
+============================================================ */
+let lastFrame=0, uiClock=0;
+function startGame(){
+  buildMapGeo(MAPSEL);
+  const defIdx = ROLE==='defender'?MY_CMDR:FOE_CMDR;
+  const atkIdx = ROLE==='attacker'?MY_CMDR:FOE_CMDR;
+  MOD=computeMods(defIdx,atkIdx);
+  myAtkMod=null;
+  if(ROLE==='attacker'){ const m=baseMods(); ATK_CMDRS[MY_CMDR].ap(m); myAtkMod=m; }
+  show('game');
+  selCard=-1; selTowerSlot=-1; genUp=0;
+  cmdOut={next:1,cmds:[]}; lastCmdProcessed=0; myCdReady=0; aiCdReady=Date.now()+8000;
+  aiClock=0; aiHornUsed=0; aiDClock=2;
+  const iAmSimHost=(ROLE==='defender')||MODE==='solo';
+  if(iAmSimHost){ SIM=newSim(); VIEW=null; }
+  else { SIM=null; CASTLE_HP=Math.round(1000*(DUR-55)/125); VIEW={snap:null,ms:[],done:0,t0:Date.now()};
+    atkManaState={mana:myAtkMod.startMana+Math.max(0,(180-DUR)*.9),rate:myAtkMod.manaRate}; lastSnapTime=Date.now(); }
+  $('roleTag').textContent=ROLE==='defender'?'🏰':'👹';
+  $('resStat').firstElementChild.textContent=ROLE==='defender'?'💰':'🔮';
+  $('dockHint').textContent=ROLE==='defender'?'選塔種 → 點地圖空格建造':'點卡片即刻出怪';
+  buildCards();
+  const myC=(ROLE==='defender'?DEF_CMDRS:ATK_CMDRS)[MY_CMDR];
+  toast(myC.ic+' '+myC.nm+' 指揮 ・ '+MAPS[MAPSEL].nm);
+  if(MODE==='online'){ if(ROLE==='defender') hostNetLoop(); else attackerNetLoop(); }
+  lastFrame=performance.now();
+  requestAnimationFrame(frame);
+}
+function frame(now){
+  if(!$('game').classList.contains('on')) return;
+  const dt=Math.min(.05,(now-lastFrame)/1000); lastFrame=now;
+  if(SIM){
+    simTick(SIM,dt);
+    if(MODE==='solo'){ if(ROLE==='defender') aiAttacker(SIM,dt); else aiDefender(SIM,dt); }
+    if(SIM.result){ endGame(SIM.result,snapshotOf(SIM)); return; }
+  } else if(VIEW){
+    const tG=(Date.now()-VIEW.t0)/1000;
+    atkManaState.mana=Math.min(300+tG*.5, atkManaState.mana+(atkManaState.rate+genUp*2+tG*0.005)*dt);
+    for(const m of VIEW.ms){ m.d+=m.spd*dt; m.wob+=dt*6; }
+    VIEW.ms=VIEW.ms.filter(m=>m.d<PATHLEN);
+    $('stale').style.display=(Date.now()-lastSnapTime>6000)?'block':'none';
+  }
+  uiClock-=dt; if(uiClock<=0){ uiClock=.2; refreshHUD(); refreshCards(); }
+  render();
+  requestAnimationFrame(frame);
+}
+function refreshHUD(){
+  let hp=CASTLE_HP,mh=CASTLE_HP,t=0,kills=0;
+  if(SIM){ hp=SIM.hp;t=SIM.t;kills=SIM.kills; localRes=ROLE==='defender'?SIM.gold:SIM.mana; }
+  else if(VIEW&&VIEW.snap){ hp=VIEW.snap.hp;mh=VIEW.snap.mh||CASTLE_HP;t=VIEW.snap.t;kills=VIEW.snap.kills; localRes=atkManaState.mana; }
+  else if(VIEW){ localRes=atkManaState.mana; }
+  $('hpfill').style.width=(hp/mh*100)+'%';
+  $('hptext').textContent='城牆 '+Math.max(0,Math.round(hp));
+  $('resVal').textContent=Math.floor(localRes);
+  $('timer').textContent='⏳ '+fmtT(DUR-t);
+  $('killStat').textContent=ROLE==='defender'?('擊殺 '+kills):('被殲滅 '+kills);
+}
+function endGame(result,snap){
+  clearTimeout(netTimer);
+  if(SIM && MODE==='online'){
+    sSet('tdroom:'+ROOM+':state', snapshotOf(SIM));
+    sGet('tdroom:'+ROOM).then(r=>{ if(r){ r.status='ended'; sSet('tdroom:'+ROOM,r); } });
+  }
+  const iWin=(result===ROLE);
+  $('resTitle').textContent=iWin?'🏆 勝 利':'💀 敗 北';
+  $('resTitle').className='resTitle '+(iWin?'win':'lose');
+  $('resDetail').innerHTML=
+    (result==='attacker'?'城門告破,魔物大軍長驅直入!':'守軍死守到底,城塞屹立不倒!')+
+    `<br>戰場 <b>${MAPS[MAPSEL].nm}</b> ・ 時間 <b>${fmtT(snap?snap.t:0)}</b> ・ 殲滅 <b>${snap?snap.kills:0}</b>`;
+  show('result');
+}
+
+/* ============================================================
+   底部卡片
+============================================================ */
+const DEF_GEN=[{nm:'緊急修牆',cost:120,desc:'城牆 +150・費用遞增',ic:'🧱'}];
+const ATK_GEN=[{nm:'進軍號角',cost:70,desc:'全軍加速 6 秒',ic:'📯'},
+               {nm:'魔力強化',cost:60,desc:'回魔 +2/s(可疊4)',ic:'✨'}];
+function myCmdrDef(){ return (ROLE==='defender'?DEF_CMDRS:ATK_CMDRS)[MY_CMDR]; }
+function buildCards(){
+  let h='';
+  const cc=myCmdrDef();
+  h+=`<div class="ucard ${ROLE==='attacker'?'atk':''}" id="card_cc_0" onclick="cardClick('cc',0)">
+    <div class="spr">${cc.ic}</div><div class="nm">${cc.nm}</div>
+    <div class="cost" style="color:var(--ice)">CD ${cc.cd}s</div>
+    <div class="desc">${cc.as}</div><div class="cdMask" id="ccMask" style="display:none"></div></div>`;
+  if(ROLE==='defender'){
+    TOWERS.forEach((t,i)=>{ const c=Math.round(t.cost*MOD.twCost);
+      h+=`<div class="ucard" id="card_tw_${i}" onclick="cardClick('tw',${i})">
+        <div class="spr"><canvas width="30" height="30" data-spr="tw:${i}"></canvas></div>
+        <div class="nm">${t.nm}</div><div class="cost" style="color:var(--amber)">💰${c}</div>
+        <div class="desc">${t.desc}</div></div>`; });
+    DEF_GEN.forEach((s,i)=>h+=genCard('ds',i,s,'var(--amber)','💰'));
+  }else{
+    UNITS.forEach((u,i)=>{ const c=Math.round(u.cost*(myAtkMod||MOD).uCost[i]);
+      h+=`<div class="ucard atk" id="card_un_${i}" onclick="cardClick('un',${i})">
+        <div class="spr"><canvas width="30" height="30" data-spr="un:${i}"></canvas></div>
+        <div class="nm">${u.nm}</div><div class="cost" style="color:var(--venom)">🔮${c}</div>
+        <div class="desc">${u.desc}</div></div>`; });
+    ATK_GEN.forEach((s,i)=>h+=genCard('as',i,s,'var(--venom)','🔮'));
+  }
+  $('cards').innerHTML=h;
+  document.querySelectorAll('#cards canvas').forEach(c=>{
+    const [k,i]=c.dataset.spr.split(':');
+    const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+    if(k==='un') drawMonsterSprite(g,15,17,+i,0,1);
+    else drawTowerSprite(g,15,24,+i,1,1);
+  });
+}
+function genCard(kind,i,s,color,ic){
+  return `<div class="ucard ${ROLE==='attacker'?'atk':''}" id="card_${kind}_${i}" onclick="cardClick('${kind}',${i})">
+    <div class="spr">${s.ic}</div><div class="nm">${s.nm}</div>
+    <div class="cost" style="color:${color}">${ic}${s.cost}</div><div class="desc">${s.desc}</div></div>`;
+}
+function refreshCards(){
+  const res=localRes;
+  const ccLeft=Math.max(0,myCdReady-Date.now());
+  const mask=$('ccMask');
+  if(mask){ mask.style.display=ccLeft>0?'flex':'none'; mask.textContent=Math.ceil(ccLeft/1000)+'s'; }
+  document.querySelectorAll('.ucard').forEach(el=>{
+    const [,kind,i]=el.id.split('_'); let cost=0;
+    if(kind==='cc') return;
+    if(kind==='tw') cost=Math.round(TOWERS[+i].cost*MOD.twCost);
+    if(kind==='un') cost=Math.round(UNITS[+i].cost*(myAtkMod||MOD).uCost[+i]);
+    if(kind==='ds'){ cost=SIM?SIM.repCost:DEF_GEN[+i].cost; const cE=el.querySelector('.cost'); if(cE) cE.textContent='💰'+cost; }
+    if(kind==='as'){ const s=ATK_GEN[+i];
+      const ups=SIM?SIM.manaUp:genUp;
+      cost = +i===1 ? Math.round(s.cost*Math.pow(1.8,ups)) : s.cost;
+      const cEl=el.querySelector('.cost'); if(cEl) cEl.textContent='🔮'+cost;
+      if(+i===1&&ups>=4){ el.classList.add('dis'); return; } }
+    el.classList.toggle('dis', res<cost);
+    el.classList.toggle('sel', kind==='tw'&&selCard===+i);
+  });
+}
+function pushCmd(c){ c.id=cmdOut.next++; cmdOut.cmds.push(c); }
+function castMySkill(){
+  if(Date.now()<myCdReady){ toast('技能冷卻中'); return; }
+  const cc=myCmdrDef();
+  myCdReady=Date.now()+cc.cd*1000;
+  if(SIM){ castSkill(SIM, ROLE==='defender'?'def':'atk', MY_CMDR); }
+  else {
+    if(MY_CMDR===6) atkManaState.mana=Math.min(300+(Date.now()-VIEW.t0)/1000*.5,atkManaState.mana+90);
+    else if(MY_CMDR===17) atkManaState.mana=Math.min(300+(Date.now()-VIEW.t0)/1000*.5,atkManaState.mana+70);
+    else pushCmd({type:'ccast',i:MY_CMDR});
+  }
+  toast(cc.ic+' '+cc.as.split(':')[0]+'!');
+}
+function cardClick(kind,i){
+  if(kind==='cc'){ castMySkill(); refreshCards(); return; }
+  if(ROLE==='defender'){
+    if(kind==='tw'){ selCard=(selCard===i?-1:i); hideTowerPop();
+      toast(selCard>=0?('已選 '+TOWERS[i].nm+',點地圖空格建造'):'取消選擇'); }
+    else if(kind==='ds'){
+      if(SIM.gold>=SIM.repCost && SIM.hp<CASTLE_HP){ SIM.gold-=SIM.repCost; SIM.repCost+=25;
+        SIM.hp=Math.min(CASTLE_HP,SIM.hp+150); toast('🧱 城牆修復 +150(下次費用上漲)'); }
+      else toast(SIM.hp>=CASTLE_HP?'城牆完好無損':'金幣不足');
+    }
+    refreshCards(); return;
+  }
+  const getMana=()=>SIM?SIM.mana:atkManaState.mana;
+  const pay=v=>{ if(SIM)SIM.mana-=v; else atkManaState.mana-=v; };
+  if(kind==='un'){
+    const u=UNITS[i], c=Math.round(u.cost*(myAtkMod||MOD).uCost[i]);
+    if(getMana()<c){ toast('魔力不足'); return; }
+    pay(c);
+    if(SIM) applyCmd(SIM,{type:'spawn',u:i}); else pushCmd({type:'spawn',u:i});
+    toast('👹 '+u.nm+' 出擊!');
+  }else{
+    const ups=SIM?SIM.manaUp:genUp;
+    const cost=i===1?Math.round(60*Math.pow(1.8,ups)):ATK_GEN[i].cost;
+    if(getMana()<cost){ toast('魔力不足'); return; }
+    if(i===1&&ups>=4){ toast('已達強化上限'); return; }
+    pay(cost);
+    if(i===1){ if(SIM)SIM.manaUp++; else genUp++; toast('✨ 魔力回復提升!'); }
+    else { if(SIM)applyCmd(SIM,{type:'horn'}); else pushCmd({type:'horn'}); toast('📯 全軍衝鋒!'); }
+  }
+  refreshCards();
+}
+
+/* ---------- 地圖點擊 ---------- */
+cv.addEventListener('pointerdown',e=>{
+  if(ROLE!=='defender'||!SIM) return;
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(W/r.width), y=(e.clientY-r.top)*(H/r.height);
+  let hit=-1,hd=1e9;
+  SLOTS.forEach(([sx,sy],i)=>{ const d=Math.hypot(sx-x,sy-y); if(d<42&&d<hd){hd=d;hit=i;} });
+  if(hit<0){ hideTowerPop(); return; }
+  const tower=SIM.towers.find(t=>t.slot===hit);
+  if(tower) showTowerPop(hit,tower);
+  else if(selCard>=0){
+    if(buildTower(SIM,hit,selCard)) toast('🏗️ '+TOWERS[selCard].nm+' 建造完成');
+    else toast('金幣不足');
+    refreshCards(); hideTowerPop();
+  } else toast('先在下方選擇塔種');
+});
+function showTowerPop(slot,tower){
+  selTowerSlot=slot;
+  const pop=$('towerPop'), wrap=$('canvasWrap').getBoundingClientRect(), r=cv.getBoundingClientRect();
+  const [sx,sy]=SLOTS[slot];
+  pop.style.display='block';
+  const px=r.left-wrap.left+sx*(r.width/W), py=r.top-wrap.top+sy*(r.height/H);
+  pop.style.left=Math.max(4,Math.min(wrap.width-190,px-85))+'px';
+  pop.style.top=Math.max(4,py-70)+'px';
+  const c=upgCostOf(tower);
+  $('upBtn').textContent=tower.lv>=3?'已滿級 Lv3':`升級 Lv${tower.lv+1} 💰${c}`;
+  $('upBtn').onclick=()=>{ if(upgradeTower(SIM,tower)){toast('⬆️ 升級成功');showTowerPop(slot,tower);}
+    else toast(tower.lv>=3?'已達最高等級':'金幣不足'); refreshCards(); };
+  $('sellBtn').onclick=()=>{ sellTower(SIM,tower); hideTowerPop(); toast('已拆除,返還 50% 造價'); refreshCards(); };
+}
+function hideTowerPop(){ $('towerPop').style.display='none'; selTowerSlot=-1; }
+
+/* ============================================================
+   繪圖
+============================================================ */
+function drawMonsterSprite(g,x,y,ui,wob,scale){
+  const u=UNITS[ui], s=scale||1, b=Math.sin(wob)*2*s;
+  g.save(); g.translate(x,y+(u.fly?-10*s+b:0));
+  const c=u.c;
+  const px=(dx,dy,w,h,col)=>{ g.fillStyle=col; g.fillRect(dx*s,dy*s,w*s,h*s); };
+  if(u.id==='gob'){ px(-5,-8,10,9,c); px(-4,-12,8,5,'#5e9c2e'); px(-3,-11,2,2,'#ffdf6b'); px(1,-11,2,2,'#ffdf6b'); px(-6,1,4,4,'#3c661c'); px(2,1,4,4,'#3c661c'); }
+  else if(u.id==='wolf'){ px(-9,-4,18,7,'#8a6a3c'); px(5,-9,6,6,'#8a6a3c'); px(8,-7,2,2,'#ffdf6b'); px(-2,-11,7,7,c); px(-8,3,3,5,'#5c4526'); px(4,3,3,5,'#5c4526'); }
+  else if(u.id==='orc'){ px(-7,-10,14,14,c); px(-5,-14,10,6,'#3c7314'); px(-4,-13,3,3,'#ff5c5c'); px(2,-13,3,3,'#ff5c5c'); px(-10,-6,4,9,'#2c520f'); px(7,-8,4,12,'#777'); }
+  else if(u.id==='bat'){ const f=Math.sin(wob*2)*4*s; g.fillStyle=c;
+    g.fillRect(-4*s,-4*s,8*s,7*s); g.fillRect(-12*s,-3*s+f,8*s,3*s); g.fillRect(4*s,-3*s+f,8*s,3*s);
+    px(-3,-3,2,2,'#ffdf6b'); px(1,-3,2,2,'#ffdf6b'); }
+  else if(u.id==='gol'){ px(-9,-13,18,20,c); px(-6,-9,4,4,'#4fd3ff'); px(3,-9,4,4,'#4fd3ff'); px(-13,-8,4,12,'#7a828f'); px(9,-8,4,12,'#7a828f'); px(-8,-16,16,4,'#7a828f'); }
+  else { const f=Math.sin(wob*1.6)*5*s; g.fillStyle=c;
+    g.fillRect(-10*s,-8*s,22*s,12*s); g.fillRect(-20*s,-6*s+f,10*s,4*s); g.fillRect(10*s,-14*s,8*s,8*s);
+    px(13,-12,3,3,'#ffe14d'); px(-14,2,6,3,'#a33'); g.fillStyle='#ff9d3c'; g.fillRect(18*s,-10*s,4*s,3*s); }
+  g.restore();
+}
+function drawTowerSprite(g,x,y,ti,lv,s){
+  s=s||1;
+  const t=TOWERS[ti];
+  const px=(dx,dy,w,h,col)=>{ g.fillStyle=col; g.fillRect(x+dx*s,y+dy*s,w*s,h*s); };
+  px(-8,-4,16,10,'#3a4560'); px(-6,-14,12,11,'#4b5878'); px(-6,-14,12,2,'#67769c');
+  if(ti===0){ px(-2,-22,4,9,'#7a5a30'); px(-5,-19,10,2,t.c); }
+  if(ti===1){ px(-3,-21,10,5,'#2b2f3a'); px(5,-20,5,3,'#111'); }
+  if(ti===2){ px(-3,-24,6,10,t.c); px(-1,-27,2,4,'#fff'); }
+  if(ti===3){ g.fillStyle=t.c; g.beginPath(); g.arc(x,y-21*s,4*s,0,7); g.fill(); px(-1,-17,2,4,t.c); }
+  for(let i=0;i<lv;i++) px(-7+i*5,4,3,3,t.c);
+}
+function strokePath(){
+  const P=MAPS[MAPSEL].p;
+  ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
+  for(let i=1;i<P.length;i++) ctx.lineTo(P[i][0],P[i][1]);
+  ctx.stroke();
+}
+function drawMap(){
+  ctx.fillStyle='#0b0f1c'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#101728';
+  for(let i=0;i<90;i++){ const x=(i*197)%W,y=(i*263)%H; ctx.fillRect(x,y,3,3); }
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='#241f17'; ctx.lineWidth=46; strokePath();
+  ctx.strokeStyle='#4a3d28'; ctx.lineWidth=38; strokePath();
+  ctx.strokeStyle='#5d4d33'; ctx.lineWidth=30; strokePath();
+  ctx.fillStyle='#6e5c3e';
+  for(let d=20;d<PATHLEN;d+=46){ const [x,y]=posAt(d); ctx.fillRect(x-3,y-3,6,6); }
+  /* 出怪口 */
+  const [sx,sy]=posAt(0);
+  ctx.fillStyle='#3d1650'; ctx.fillRect(sx-16,sy-30,34,60);
+  ctx.fillStyle='#8a3cc9'; ctx.fillRect(sx-12,sy-20,24,40);
+  ctx.fillStyle='#c07bff'; ctx.font='16px serif'; ctx.fillText('☠',sx-7,sy+6);
+  /* 城堡 */
+  const [ex,ey0]=posAt(PATHLEN-1); const cy=ey0, cx=ex;
+  ctx.fillStyle='#38425e'; ctx.fillRect(cx-34,cy-48,68,82);
+  ctx.fillStyle='#4b5878'; ctx.fillRect(cx-28,cy-42,56,70);
+  ctx.fillStyle='#67769c';
+  for(let i=0;i<4;i++) ctx.fillRect(cx-28+i*15,cy-50,10,10);
+  ctx.fillStyle='#20263a'; ctx.fillRect(cx-12,cy-10,24,38);
+  ctx.fillStyle='#f2b441'; ctx.fillRect(cx+16,cy-32,4,10);
+  ctx.fillStyle='#ffdf6b'; ctx.fillRect(cx+15,cy-36,6,5);
+}
+function render(){
+  drawMap();
+  const towers=SIM?SIM.towers:(VIEW&&VIEW.snap?VIEW.snap.tw.map(a=>({slot:a[0],ti:a[1],lv:a[2]})):[]);
+  const monsters=SIM?SIM.monsters:(VIEW?VIEW.ms:[]);
+  if(ROLE==='defender'){
+    for(let i=0;i<SLOTS.length;i++){
+      if(towers.some(t=>t.slot===i)) continue;
+      const [x,y]=SLOTS[i];
+      ctx.strokeStyle=selCard>=0?'#f2b441aa':'#2c3a5e'; ctx.lineWidth=2;
+      ctx.strokeRect(x-17,y-17,34,34);
+      if(selCard>=0){ ctx.fillStyle='#f2b44126'; ctx.fillRect(x-17,y-17,34,34); }
+    }
+  }
+  for(const t of towers){
+    const [x,y]=SLOTS[t.slot];
+    if(SIM&&selTowerSlot===t.slot){
+      const st=towerStats(t);
+      ctx.fillStyle='#f2b44118'; ctx.beginPath(); ctx.arc(x,y,st.rng,0,7); ctx.fill();
+      ctx.strokeStyle='#f2b44166'; ctx.lineWidth=1; ctx.stroke();
+    }
+    drawTowerSprite(ctx,x,y,t.ti,t.lv,1.25);
+  }
+  const frozen=SIM?(SIM.t<SIM.fx.mFreeze):(VIEW&&VIEW.snap&&VIEW.snap.fz);
+  for(const m of monsters){
+    const [x,y]=posAt(m.d), u=UNITS[m.u];
+    const prot=SIM?(m.prot>0||SIM.t<SIM.fx.veil):m.prot;
+    if(prot) ctx.globalAlpha=.45;
+    drawMonsterSprite(ctx,x,y-8,m.u,frozen?0:m.wob,1.35);
+    ctx.globalAlpha=1;
+    const hpr=SIM?m.hp/m.maxhp:m.hpr;
+    ctx.fillStyle='#000a'; ctx.fillRect(x-12,y-28-(u.fly?12:0),24,4);
+    ctx.fillStyle=hpr>.4?'#8ee04a':'#e4574f'; ctx.fillRect(x-11,y-27-(u.fly?12:0),22*Math.max(0,hpr),2);
+    if((SIM&&m.slow>0)||(!SIM&&m.slow)){ ctx.fillStyle='#6fd3ff'; ctx.fillRect(x-3,y+6,6,3); }
+    if(frozen){ ctx.fillStyle='#6fd3ff44'; ctx.fillRect(x-12,y-20,24,26); }
+  }
+  if(SIM){
+    for(const s of SIM.shots){ ctx.strokeStyle=s.c; ctx.lineWidth=2.5; ctx.globalAlpha=Math.min(1,s.ttl*8);
+      ctx.beginPath(); ctx.moveTo(s.x1,s.y1); ctx.lineTo(s.x2,s.y2); ctx.stroke(); ctx.globalAlpha=1; }
+    for(const b of SIM.booms){ ctx.strokeStyle=b.c; ctx.globalAlpha=Math.max(0,b.ttl*2); ctx.lineWidth=3;
+      ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.stroke(); ctx.globalAlpha=1; }
+    if(SIM.t<SIM.hornUntil||SIM.t<SIM.fx.spdAll.until){ ctx.fillStyle='#e4574f18'; ctx.fillRect(0,0,W,H); }
+    if(SIM.t<SIM.fx.twStun){ ctx.fillStyle='#8ee04a14'; ctx.fillRect(0,0,W,H); }
+  } else if(VIEW&&VIEW.snap&&VIEW.snap.horn){ ctx.fillStyle='#e4574f18'; ctx.fillRect(0,0,W,H); }
+}
+buildMapGeo(0); render();
+</script>
+</body>
+</html>
