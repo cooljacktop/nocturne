@@ -46,10 +46,19 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
+  // store === 'kv'    → 跨 instance 持久共享,連線對戰可正常運作
+  // store === 'memory'→ 單 instance 記憶體,serverless 多 instance 下房間不互通
+  const store = hasKV() ? 'kv' : 'memory';
+
   try {
     if (req.method === 'GET') {
       const key = req.query.key;
       if (!key) return res.status(400).json({ error: 'missing key' });
+      // 健康檢查:前端用來判斷後端是否為跨裝置可用的共享儲存
+      if (key === '__health__') {
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json({ ok: true, store });
+      }
       let value = null;
       if (hasKV()) {
         const kv = await getKV();
@@ -59,7 +68,7 @@ export default async function handler(req, res) {
         value = memGet(key);
       }
       res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ value });
+      return res.status(200).json({ value, store });
     }
 
     if (req.method === 'POST') {
@@ -74,7 +83,7 @@ export default async function handler(req, res) {
       } else {
         memSet(key, value);
       }
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, store });
     }
 
     return res.status(405).json({ error: 'method not allowed' });

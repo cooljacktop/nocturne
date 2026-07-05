@@ -46,6 +46,12 @@ input.code:focus{outline:none;border-color:var(--amber)}
 .btn.ghost{background:transparent;color:var(--dim);border:1px solid var(--line)}
 .btn.wide{width:100%;margin-top:10px}
 .note{font-size:11px;color:var(--dim);line-height:1.7;margin-top:10px}
+#netBanner{width:min(440px,94vw);border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:12px;line-height:1.6;display:none}
+#netBanner.on{display:block}
+#netBanner.ok{background:#1e3a2a;border:1px solid #2f6a45;color:#8ee0a8}
+#netBanner.warn{background:#3a2a12;border:1px solid #7a5a1e;color:#f2c66a}
+#netBanner.err{background:#3a1e1c;border:1px solid #7a2e2a;color:#f2938c}
+#netBanner b{color:inherit}
 
 /* ---------- 備戰畫面 ---------- */
 #setup{justify-content:flex-start;padding-top:14px}
@@ -127,6 +133,7 @@ canvas#cv{background:#0b0f1c;border:1px solid var(--line);border-radius:10px;max
 <div id="lobby" class="screen on">
   <div class="logo">夜襲城塞</div>
   <div class="logo-sub">SIEGE NOCTURNE ─ 雙人即時攻防</div>
+  <div id="netBanner"></div>
   <div class="card">
     <h3>◈ 建立戰局(邀請朋友)</h3>
     <div class="rolebtns">
@@ -150,7 +157,7 @@ canvas#cv{background:#0b0f1c;border:1px solid var(--line);border-radius:10px;max
       <div class="rolebtn atk" onclick="goSetupSolo('attacker')">👹 派怪 vs AI</div>
     </div>
   </div>
-  <div class="note" style="width:min(440px,94vw)">連線模式使用本 Artifact 的共享儲存空間配對,房間代碼與戰局資料對所有開啟此 Artifact 的玩家可見。雙方需開啟同一個 Artifact 連結。</div>
+  <div class="note" style="width:min(440px,94vw)">連線對戰採輕量輪詢配對:一方建房取得 4 位代碼,另一方輸入代碼加入,雙方各選陣營與指揮官即開戰。跨裝置對戰需後端接上共享資料庫(見上方狀態列)。</div>
 </div>
 
 <!-- ============ 備戰 ============ -->
@@ -406,6 +413,50 @@ async function sSet(k,v){
     }
     return false;
   }catch(e){ return false; }
+}
+
+/* 後端就緒偵測:判斷連線對戰是否能跨裝置運作,並在大廳顯示狀態。
+   store 值:
+     'kv'        → 已接 Vercel KV / Upstash,跨裝置對戰可正常運作
+     'dev-memory'→ 本地 dev server,同機多分頁可測試
+     'memory'    → 部署上未接 KV,serverless 多 instance 房間不互通(會連不上)
+     'artifact'  → Anthropic Artifact 共享儲存,可運作
+     null        → 連線停用(file:// 直接開檔),僅單人 */
+let NET_STORE = null;
+function setBanner(cls,html){
+  const b=document.getElementById('netBanner');
+  if(!b) return;
+  b.className=(cls?cls+' ':'')+'on'; b.innerHTML=html;
+  if(!cls){ b.className=''; }
+}
+async function probeBackend(){
+  if(NET_MODE==='none'){
+    NET_STORE=null;
+    setBanner('warn','⚠️ 目前為<b>直接開檔(file://)</b>環境,無法連線對戰,僅提供<b>單人演練</b>。請改用 <code>npm run dev</code> 或部署後的網址。');
+    return;
+  }
+  if(NET_MODE==='artifact'){ NET_STORE='artifact';
+    setBanner('ok','🟢 連線後端就緒(Artifact 共享儲存),雙方開同一連結即可對戰。'); return; }
+  // api 模式:向 /api/kv 探測後端型態
+  try{
+    const r=await fetch('/api/kv?key=__health__',{cache:'no-store'});
+    const j=r.ok?await r.json():null;
+    NET_STORE=(j&&j.store)||'memory';
+  }catch(e){ NET_STORE='down'; }
+  if(NET_STORE==='kv'){
+    setBanner('ok','🟢 連線後端就緒(共享 KV),不同裝置輸入同一組代碼即可對戰。');
+  }else if(NET_STORE==='dev-memory'){
+    setBanner('ok','🟢 本地開發後端就緒,開<b>兩個分頁</b>即可測試連線對戰(重啟伺服器會清空房間)。');
+  }else if(NET_STORE==='down'){
+    setBanner('err','🔴 連線後端無回應(<code>/api/kv</code> 連不上),暫時只能單人演練。稍後重試或檢查部署。');
+  }else{ // 'memory' —— 部署後未接 KV,最常見的「連不上」主因
+    setBanner('warn','⚠️ 已部署但<b>尚未接上共享資料庫</b>:目前後端為單一 instance 記憶體,不同裝置<b>看不到彼此的房間</b>,連線對戰無法運作。請到 Vercel 專案 <b>Storage → 建立 KV</b> 綁定後 Redeploy(詳見 README)。單人演練不受影響。');
+  }
+}
+/* 大廳可用時就偵測一次 */
+if(typeof document!=='undefined'){
+  if(document.readyState!=='loading') probeBackend();
+  else document.addEventListener('DOMContentLoaded',probeBackend);
 }
 
 /* ---------- 被動加成 ---------- */
@@ -846,7 +897,12 @@ async function joinRoom(){
   const code=$('joinCode').value.trim().toUpperCase();
   if(code.length!==4){ toast('請輸入 4 位代碼'); return; }
   const room=await sGet('tdroom:'+code);
-  if(!room){ toast('找不到此房間'); return; }
+  if(!room){
+    if(NET_STORE==='memory') toast('找不到房間 — 後端未接共享資料庫,跨裝置無法配對(見大廳提示)');
+    else if(NET_STORE==='down') toast('連線後端無回應,請稍後再試');
+    else toast('找不到此房間,請確認代碼');
+    return;
+  }
   if(room.guest){ toast('房間已滿'); return; }
   MODE='online'; ROOM=code; IS_HOST=false;
   ROLE = room.hostRole==='defender'?'attacker':'defender';
