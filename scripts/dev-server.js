@@ -54,7 +54,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       const key = url.searchParams.get('key');
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ value: key ? kvGet(key) : null }));
+      // dev-memory:單一 Node process,同機多分頁共享,適合本地測試連線對戰
+      if (key === '__health__') return res.end(JSON.stringify({ ok: true, store: 'dev-memory' }));
+      return res.end(JSON.stringify({ value: key ? kvGet(key) : null, store: 'dev-memory' }));
     }
     if (req.method === 'POST') {
       try {
@@ -64,7 +66,7 @@ const server = http.createServer(async (req, res) => {
         }
         kvSet(key, value);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ ok: true }));
+        return res.end(JSON.stringify({ ok: true, store: 'dev-memory' }));
       } catch {
         res.writeHead(400); return res.end(JSON.stringify({ error: 'bad json' }));
       }

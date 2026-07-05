@@ -46,19 +46,43 @@ git push -u origin main
 - `/` → 遊戲(`index.html`)
 - `/api/kv` → 房間配對 serverless function(`api/kv.js`)
 
-單人模式**部署完就能玩**,不需任何額外設定。
+**部署完就能玩,連線對戰也不必額外設定** —— `/api/kv` 內建一組共享 Supabase 後端,雙方在**不同裝置**上輸入同一組 4 位代碼即可對戰。房間資料設 1 小時 TTL 自動清除。
 
-### 3.(選填)開啟線上連線對戰
+### 3.(選填)改用你自己的後端
 
-連線對戰需要一個跨裝置共用的 KV 儲存。在 Vercel 專案裡:
+內建後端夠用了,但你也可以換成自己的儲存,只要在 Vercel 專案設環境變數(優先序:Vercel KV/Upstash > Supabase > 記憶體):
 
-1. 進 **Storage** → **Create Database** → 選 **KV**(或從 Marketplace 接 **Upstash Redis**)
-2. 綁定到本專案 —— Vercel 會自動注入 `KV_REST_API_URL` / `KV_REST_API_TOKEN`
-3. Redeploy
+- **自己的 Supabase**:設 `SUPABASE_URL` + `SUPABASE_ANON_KEY`(見下方建表 SQL)
+- **Vercel KV / Upstash**:到 **Storage → Create Database → KV**,綁定後 Vercel 會自動注入 `KV_REST_API_URL` / `KV_REST_API_TOKEN`,Redeploy 即生效
 
-完成後 `/api/kv` 會改用真實 KV,雙方在**不同裝置**上輸入同一組 4 位代碼即可對戰。房間資料設 1 小時 TTL 自動清除。
+換自己的 Supabase 時,先在該專案跑一次建表 SQL(隔離表,anon 僅能讀寫本表):
 
-> 沒接 KV 也不會壞:`/api/kv` 會退回單 instance 的記憶體模式(適合本地測試,但 serverless 多 instance 下不保證同步,所以正式連線請接 KV)。
+```sql
+create table if not exists public.siege_rooms (
+  key text primary key, payload text not null,
+  expires_at timestamptz not null default (now() + interval '1 hour')
+);
+alter table public.siege_rooms enable row level security;
+grant select, insert, update, delete on public.siege_rooms to anon;
+create policy siege_rooms_anon_rw on public.siege_rooms
+  for all to anon using (true) with check (true);
+```
+
+> 完整變數清單見 `.env.example`。publishable(anon)key 本就設計為可公開內嵌,資料安全由 RLS 控管。
+
+### 連不上?看大廳狀態列
+
+大廳頂端會即時顯示連線後端狀態,一眼判斷「為什麼連不上」:
+
+| 狀態列 | 意思 | 連線對戰 |
+|--------|------|----------|
+| 🟢 共享雲端資料庫就緒 | 內建 / 自訂 Supabase | ✅ 跨裝置可用 |
+| 🟢 共享 KV 就緒 | 已接 Vercel KV / Upstash | ✅ 跨裝置可用 |
+| 🟢 本地開發後端就緒 | `npm run dev` 環境 | ✅ 同機多分頁可測 |
+| ⚠️ 尚未接上共享資料庫 | 共享後端全被停用 | ❌ 不同裝置看不到彼此房間 |
+| 🔴 後端無回應 | `/api/kv` 連不上 | ❌ 檢查部署 |
+
+> 內建 Supabase 後端讓「跨裝置連線對戰」開箱即用;⚠️ 只會在你把內建後端也停掉、且沒接其他儲存時出現。
 
 ---
 
