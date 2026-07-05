@@ -417,9 +417,10 @@ async function sSet(k,v){
 
 /* 後端就緒偵測:判斷連線對戰是否能跨裝置運作,並在大廳顯示狀態。
    store 值:
+     'supabase'  → 內建共享雲端資料庫(預設),跨裝置對戰可正常運作
      'kv'        → 已接 Vercel KV / Upstash,跨裝置對戰可正常運作
      'dev-memory'→ 本地 dev server,同機多分頁可測試
-     'memory'    → 部署上未接 KV,serverless 多 instance 房間不互通(會連不上)
+     'memory'    → 部署上共享後端全數停用,多 instance 房間不互通(會連不上)
      'artifact'  → Anthropic Artifact 共享儲存,可運作
      null        → 連線停用(file:// 直接開檔),僅單人 */
 let NET_STORE = null;
@@ -443,7 +444,9 @@ async function probeBackend(){
     const j=r.ok?await r.json():null;
     NET_STORE=(j&&j.store)||'memory';
   }catch(e){ NET_STORE='down'; }
-  if(NET_STORE==='kv'){
+  if(NET_STORE==='supabase'){
+    setBanner('ok','🟢 連線後端就緒(共享雲端資料庫),不同裝置輸入同一組代碼即可對戰。');
+  }else if(NET_STORE==='kv'){
     setBanner('ok','🟢 連線後端就緒(共享 KV),不同裝置輸入同一組代碼即可對戰。');
   }else if(NET_STORE==='dev-memory'){
     setBanner('ok','🟢 本地開發後端就緒,開<b>兩個分頁</b>即可測試連線對戰(重啟伺服器會清空房間)。');
