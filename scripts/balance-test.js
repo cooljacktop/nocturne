@@ -15,8 +15,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf-8');
 const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 
-// 抽出「純模擬核心」:從常數宣告到大廳流程之前
-let core = script.slice(script.indexOf('const W=960'), script.indexOf('大廳'));
+// 抽出「純模擬核心」:從常數宣告到「大廳 → 備戰 → 開戰流程」段落之前
+// (用完整段落標題當錨點,避免其他註解偶然含「大廳」二字時誤切)
+let core = script.slice(script.indexOf('const W=960'), script.indexOf('大廳 → 備戰'));
 core = core.slice(0, core.lastIndexOf('/* ==='));
 // 剝離 DOM 相依
 core = core.replace(/const \$=.*\n/, '');
