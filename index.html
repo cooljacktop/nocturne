@@ -415,7 +415,7 @@ async function sSet(k,v){
   }catch(e){ return false; }
 }
 
-/* 後端就緒偵測:判斷連線對戰是否能跨裝置運作,並在大廳顯示狀態。
+/* 後端就緒偵測:判斷連線對戰是否能跨裝置運作,並在開場畫面顯示狀態。
    store 值:
      'supabase'  → 內建共享雲端資料庫(預設),跨裝置對戰可正常運作
      'kv'        → 已接 Vercel KV / Upstash,跨裝置對戰可正常運作
@@ -456,7 +456,7 @@ async function probeBackend(){
     setBanner('warn','⚠️ 已部署但<b>尚未接上共享資料庫</b>:目前後端為單一 instance 記憶體,不同裝置<b>看不到彼此的房間</b>,連線對戰無法運作。請到 Vercel 專案 <b>Storage → 建立 KV</b> 綁定後 Redeploy(詳見 README)。單人演練不受影響。');
   }
 }
-/* 大廳可用時就偵測一次 */
+/* 頁面就緒時偵測一次 */
 if(typeof document!=='undefined'){
   if(document.readyState!=='loading') probeBackend();
   else document.addEventListener('DOMContentLoaded',probeBackend);
